@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milk Warehouse · K01 · Material Check</title>
+<style>
+  :root{
+    --brand:#0b3d91; --brand-2:#1565c0; --accent:#00a6a6; --ink:#0f172a; --ink-2:#334155; --muted:#64748b;
+    --line:#e2e8f0; --line-2:#cbd5e1; --bg:#f1f5f9; --surface:#fff;
+    --ok:#15803d; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --r-lg:16px; --r-md:12px; --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+
+  .topbar{position:sticky;top:0;z-index:10;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;box-shadow:0 2px 10px rgba(11,61,145,.25)}
+  .topbar-in{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;border:1px solid rgba(255,255,255,.25)}
+  .brand-title{font-weight:800;letter-spacing:.4px;font-size:16px}
+  .brand-sub{font-size:12px;opacity:.85}
+  .me{display:flex;align-items:center;gap:10px;font-size:13px}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-weight:600}
+  .link{background:none;border:0;color:#fff;opacity:.9;text-decoration:underline;padding:6px;min-height:0;font-size:13px;cursor:pointer}
+
+  main{max-width:1180px;margin:0 auto;padding:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  h1,h2{margin:0;color:var(--ink);letter-spacing:-.01em} h2{font-size:22px} h3{margin:0;font-size:16px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .muted{color:var(--muted);font-size:13px}
+  .empty{padding:30px 12px;text-align:center;color:var(--muted)}
+
+  button{font:inherit;font-weight:600;padding:11px 16px;border:0;border-radius:var(--r-md);background:var(--brand-2);color:#fff;cursor:pointer;min-height:44px;transition:background .15s,transform .05s}
+  button:hover{background:var(--brand)} button:active{transform:translateY(1px)}
+  button:focus-visible{outline:3px solid rgba(21,101,192,.35);outline-offset:2px}
+  button.ghost{background:#fff;color:var(--ink-2);border:1px solid var(--line-2)} button.ghost:hover{background:#f8fafc}
+  button.success{background:var(--ok)} button.success:hover{background:#166534}
+  button.danger{background:var(--bad)} button.danger:hover{background:#991b1b}
+  button.block{display:flex;align-items:center;justify-content:center;width:100%}
+  button.pencil{background:#fff;color:var(--brand-2);border:1px solid var(--line-2);min-height:36px;padding:6px 10px;border-radius:10px}
+  button.pencil:hover{background:#eff6ff}
+  .back{background:#fff;color:var(--ink-2);border:1px solid var(--line-2);padding:9px 12px;min-height:40px}
+
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 0}
+  input,select{width:100%;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-md);font:inherit;font-size:15px;margin-top:6px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 4px rgba(21,101,192,.15)}
+  select:disabled{background:#f8fafc;color:var(--muted)}
+
+  /* login */
+  .login-wrap{min-height:calc(100vh - 140px);display:grid;place-items:center}
+  .login{width:100%;max-width:400px}
+  .login .brand-mark{width:56px;height:56px;border-radius:16px;background:var(--brand);color:#fff;margin:0 auto 14px;border:0;box-shadow:0 8px 20px rgba(11,61,145,.3)}
+  .login h1{text-align:center;font-size:22px} .login .sub{text-align:center;margin-bottom:6px}
+
+  /* scan */
+  .scan-field{position:relative}
+  .scan-field input{font-size:18px;padding:16px 16px 16px 46px;border:2px solid var(--brand-2);border-radius:var(--r-lg);box-shadow:0 0 0 4px rgba(21,101,192,.08)}
+  .scan-field svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:22px;height:22px;color:var(--brand-2)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .feedback{margin-top:12px;padding:12px 14px;border-radius:var(--r-md);font-weight:600;font-size:14px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:var(--ok-bg);color:#14532d;border:1px solid #bbf7d0}
+  .feedback.err{background:var(--bad-bg);color:#7f1d1d;border:1px solid #fecaca}
+  .feedback.warn{background:var(--warn-bg);color:#78350f;border:1px solid #fde68a}
+  #reader{border-radius:var(--r-md);overflow:hidden;margin-top:12px}
+
+  /* material card */
+  .mat-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .mat-code{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .mat-desc{font-size:15px;color:var(--ink-2);margin-top:2px}
+  .mat-meta{font-size:12px;color:var(--muted);margin-top:6px}
+  .boxes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .loc-box{border-radius:var(--r-md);padding:16px;border:1px solid var(--line)}
+  .loc-box .lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .loc-box .big{font-size:26px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+  .loc-box .small{font-size:13px;color:var(--ink-2);margin-top:2px}
+  .loc-real{background:#f8fafc}
+  .loc-ext{background:#eff6ff;border-color:#bfdbfe}
+  .loc-ext .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .notice-ok{margin-top:12px;background:var(--ok-bg);color:#14532d;border:1px solid #bbf7d0;padding:12px 14px;border-radius:var(--r-md);font-weight:600}
+  .extform{margin-top:14px;background:#f8fafc;border:1px dashed var(--line-2);border-radius:var(--r-md);padding:14px}
+  .extform .actions{justify-content:flex-end}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .pill.checked{background:#e0f2fe;color:#075985}
+  .pill.extended{background:var(--ok-bg);color:var(--ok)}
+  .pill.none{background:#f1f5f9;color:var(--muted)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700}
+  .tag.bulk{background:#fdf2f8;color:#9d174d} .tag.pic{background:#ecfeff;color:#155e75}
+
+  /* recent */
+  .recent{display:flex;flex-direction:column;gap:8px}
+  .rec{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;background:#fff}
+  .rec .code{font-weight:700;font-variant-numeric:tabular-nums}
+  .rec .d{font-size:13px;color:var(--ink-2)}
+  .rec .m{font-size:12px;color:var(--muted)}
+
+  /* admin */
+  .seg{display:inline-flex;background:#e2e8f0;border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap;margin-bottom:16px}
+  .seg button{background:transparent;color:var(--ink-2);min-height:38px;padding:8px 14px;border-radius:9px}
+  .seg button:hover{background:rgba(255,255,255,.6)}
+  .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .kpi .v{font-size:28px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.brand{border-left:4px solid var(--brand-2)} .kpi.ok{border-left:4px solid var(--ok)} .kpi.warn{border-left:4px solid var(--warn)} .kpi.accent{border-left:4px solid var(--accent)}
+  .progress{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:6px}
+  .progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--brand-2));border-radius:99px}
+  .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+  .filters label{margin-top:0}
+  .filters select,.filters input{padding:9px 10px;font-size:14px}
+  .tw{overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;max-height:62vh}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;z-index:1;background:#f8fafc;color:var(--ink-2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;user-select:none}
+  th:hover{color:var(--brand-2)}
+  tbody tr:nth-child(even){background:#fcfdff}
+  tbody tr:hover{background:#eff6ff;cursor:pointer}
+  td.num{font-variant-numeric:tabular-nums;text-align:right}
+  .dropzone{border:2px dashed var(--line-2);border-radius:var(--r-lg);padding:20px;background:#fafcff;text-align:center}
+  .dropzone .big{font-weight:700;color:var(--ink-2);margin:8px 0 4px}
+  .dropzone input{margin-top:10px}
+  .file-ok{color:var(--ok);font-weight:600;font-size:13px;margin-top:8px;min-height:18px}
+  .notice{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:#78350f;border:1px solid #fde68a;padding:12px 14px;border-radius:var(--r-md);font-size:14px;margin-top:14px}
+  .hidden{display:none !important}
+
+  /* modal, busy, toast */
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal .box{background:#fff;border-radius:var(--r-lg);padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(15,23,42,.3)}
+  .modal h3{font-size:18px;margin-bottom:6px}
+  .modal p{margin:6px 0;color:var(--ink-2)}
+  .modal .actions{justify-content:flex-end;margin-top:16px}
+  .busy{position:fixed;inset:0;background:rgba(255,255,255,.5);display:none;align-items:center;justify-content:center;z-index:30}
+  .busy.show{display:flex}
+  .spinner{width:44px;height:44px;border:4px solid #dbeafe;border-top-color:var(--brand-2);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:var(--r-md);box-shadow:0 10px 30px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:all .2s;z-index:40;max-width:92%;font-weight:600}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{background:var(--bad)}
+
+  @media (max-width:640px){
+    main{padding:12px} .card{padding:16px} .brand-sub{display:none}
+    .boxes{grid-template-columns:1fr}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
+      <div><div class="brand-title">MILK WAREHOUSE · K01</div><div class="brand-sub">Material check & storage extension</div></div>
+    </div>
+    <div class="me" id="me"></div>
+  </div>
+</div>
+<main id="app"></main>
+<div id="modal" class="modal hidden"><div class="box"><div id="mtext"></div><div class="actions" id="mbtns"></div></div></div>
+<div id="busy" class="busy"><div class="spinner"></div></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* Paste the Apps Script web app URL here (ends in /exec) */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyAzCxxY6Bw4NI6T6lX54AK3P2c520AGhN7-GvUThQL5mlF5-uFjoN408FNPDfl1Zg/exec';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON = {
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M7 8v8M11 8v8M15 8v8"/></svg>',
+  pencil:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  plus:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  file:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1565c0" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg>',
+  upload:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1565c0" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+  empty:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>'
+};
+const st = { user:null, role:null, cur:null, types:null, admin:{ tab:'upload', data:null, sort:{}, filters:{}, timer:null } };
+
+function call(fn, ...args) {
+  return fetch(API_URL, {
+    method:'POST',
+    headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn, args })
+  }).then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.result; });
+}
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', 2600);
+}
+function busy(on) { $('#busy').classList.toggle('show', !!on); }
+function ask(html, yes = 'Yes', no = 'No', danger = false) {
+  return new Promise(resolve => {
+    $('#mtext').innerHTML = html;
+    $('#mbtns').innerHTML = `<button class="ghost" id="mno">${esc(no)}</button><button class="${danger ? 'danger' : ''}" id="myes">${esc(yes)}</button>`;
+    $('#modal').classList.remove('hidden');
+    const done = v => { $('#modal').classList.add('hidden'); resolve(v); };
+    $('#mno').onclick = () => done(false);
+    $('#myes').onclick = () => done(true);
+  });
+}
+function header() {
+  $('#me').innerHTML = st.user ? `<span class="chip">${esc(st.user)}</span><button class="link" onclick="location.reload()">Sign out</button>` : '';
+}
+function emptyState(msg) { return `<div class="empty">${ICON.empty}<div>${esc(msg)}</div></div>`; }
+function pillFor(status) {
+  if (status === 'EXTENDED') return '<span class="pill extended">Extended</span>';
+  if (status === 'CHECKED') return '<span class="pill checked">Checked</span>';
+  return '<span class="pill none">Not checked</span>';
+}
+function binTag(t) { return t ? `<span class="tag ${t === 'BULK' ? 'bulk' : 'pic'}">${esc(t)}</span>` : ''; }
+const fmtNum = n => Number(n || 0).toLocaleString();
+
+/* ---------- login ---------- */
+
+function renderLogin() {
+  st.user = null; st.role = null; st.cur = null; header();
+  $('#app').innerHTML = `<div class="login-wrap"><section class="card login">
+    <div class="brand-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">${ICON.scan.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></div>
+    <h1>Sign in</h1><p class="sub">Milk Warehouse · K01</p>
+    <label>User ID<input id="u" autocapitalize="off" autocomplete="username" placeholder="e.g. user001"></label>
+    <label>Password<input id="p" type="password" autocomplete="current-password" placeholder="••••"></label>
+    <button id="lg" class="block" style="margin-top:14px">Sign in</button></section></div>`;
+  const go = async () => {
+    busy(true);
+    const r = await call('login', $('#u').value, $('#p').value).catch(e => ({ ok:false, msg:e.message }));
+    busy(false);
+    if (!r.ok) return toast(r.msg, true);
+    st.user = r.userId; st.role = r.role; header();
+    r.role === 'admin' ? renderAdmin() : renderHome();
+  };
+  $('#lg').onclick = go;
+  $('#p').onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#u').focus();
+}
+
+/* ---------- user: check & extend ---------- */
+
+function renderHome() {
+  header();
+  $('#app').innerHTML = `
+    <div class="card-h" style="margin-bottom:12px"><div><h2>Material check</h2><div class="sub">Scan a material to see its real location, then extend it if it has moved.</div></div></div>
+    <section class="card">
+      <div class="scan-field">${ICON.scan}<input id="code" placeholder="Scan QR or barcode, or type a code and press Enter" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="actions">
+        <button id="cam" class="ghost">Camera scan</button>
+        <button id="srch" class="ghost">${ICON.search.replace('<svg ', '<svg width="16" height="16" style="vertical-align:-3px;margin-right:6px" ')}Search code / description</button>
+      </div>
+      <div id="reader" class="hidden"></div>
+      <div id="sbox"></div>
+      <div id="feed" class="feedback"></div>
+    </section>
+    <section id="matcard" class="card hidden"></section>
+    <section class="card">
+      <div class="card-h"><h3>My recent checks</h3><button class="ghost" id="rfr">Refresh</button></div>
+      <div id="recent" class="recent"></div>
+    </section>`;
+  const input = $('#code');
+  let idle = null;
+  input.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(idle); const v = input.value; input.value = ''; doScan(v, 'SCAN'); }
+  };
+  /* Some scanners do not send Enter: submit when the input goes quiet for 300 ms */
+  input.oninput = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      const v = input.value.trim();
+      if (v.length >= 6) { input.value = ''; doScan(v, 'SCAN'); }
+    }, 300);
+  };
+  $('#cam').onclick = toggleCam;
+  $('#srch').onclick = openSearch;
+  $('#rfr').onclick = loadRecent;
+  loadRecent();
+  focusScan();
+}
+
+function focusScan() { const c = $('#code'); if (c) c.focus(); }
+
+function feed(msg, kind) {
+  const f = $('#feed'); if (!f) return;
+  f.className = 'feedback show ' + kind; f.textContent = msg;
+}
+
+async function doScan(raw, method) {
+  const code = String(raw || '').trim();
+  if (!code) return focusScan();
+  busy(true);
+  const r = await call('scanMaterial', st.user, code, method).catch(e => ({ ok:false, msg:e.message }));
+  busy(false);
+  if (!r.ok) { feed('✖  ' + r.msg, 'err'); return focusScan(); }
+  st.cur = r;
+  showMaterial(r);
+  if (r.alreadyChecked) {
+    feed(`⚠  ${r.material.code} was already checked by ${r.check.checkedBy} on ${r.check.checkedAt}.`, 'warn');
+  } else {
+    feed(`✔  ${r.material.code} checked and recorded.`, 'ok');
+  }
+  loadRecent();
+  focusScan();
+}
+
+function showMaterial(r) {
+  const m = r.material, c = r.check || {};
+  const exts = r.extensions || [];
+  const card = $('#matcard');
+  card.classList.remove('hidden');
+  card.innerHTML = `
+    <div class="mat-head">
+      <div>
+        <div class="mat-code">${esc(m.code)}</div>
+        <div class="mat-desc">${esc(m.desc)}</div>
+        <div class="mat-meta">EAN ${esc(m.ean || '—')} · Checked by ${esc(c.checkedBy || '—')} · ${esc(c.checkedAt || '')}${c.changedBy ? ` · Last changed by ${esc(c.changedBy)} · ${esc(c.changedAt)}` : ''}</div>
+      </div>
+      ${pillFor(exts.length ? 'EXTENDED' : 'CHECKED')}
+    </div>
+    <div class="boxes">
+      <div class="loc-box loc-real">
+        <div class="lbl">Actual location</div>
+        <div class="big">${esc(m.zone || '—')}</div>
+        <div class="small">Storage bin <b>${esc(m.bin || '—')}</b></div>
+      </div>
+      <div class="loc-box loc-ext">
+        <div class="row">
+          <div class="lbl">Extended locations${exts.length ? ` (${exts.length})` : ''}</div>
+          <button class="ghost" id="addExt" title="Add an extended location" style="padding:6px 12px">${ICON.plus}<span style="margin-left:4px">Add</span></button>
+        </div>
+        ${exts.length ? exts.map(e => `
+          <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid #e5e7eb">
+            <div><div class="big">${esc(e.type)}</div>
+              <div class="small">Storage bin <b>${esc(e.bin)}</b></div></div>
+            <button class="pencil" data-edit="${esc(e.id)}" title="Change this extended location">${ICON.pencil}</button>
+          </div>`).join('') : `<div class="small" style="margin:10px 0 4px">This material has not been moved.</div>`}
+      </div>
+    </div>
+    <div id="xnote"></div>
+    <div id="extform" class="extform hidden">
+      <div class="lbl" id="xhead" style="font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase">Choose storage location</div>
+      <label>Storage type<select id="xt"><option value="">Loading…</option></select></label>
+      <label>Storage bin<select id="xb" disabled><option value="">Choose a storage type first</option></select></label>
+      <div class="actions">
+        <button class="ghost" id="xc">Cancel</button>
+        <button class="success" id="xs" disabled>Save</button>
+      </div>
+    </div>`;
+  card.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openExtend(exts.find(x => x.id === b.dataset.edit)));
+  $('#addExt').onclick = () => openExtend(null);
+}
+
+async function ensureTypes() {
+  if (!st.types) st.types = await call('getStorageTypes');
+  return st.types;
+}
+
+async function openExtend(e) {
+  st.extEdit = e || null;
+  const form = $('#extform'); form.classList.remove('hidden');
+  $('#xhead').textContent = e ? 'Change this extended location' : 'Add an extended location';
+  const xt = $('#xt'), xb = $('#xb'), xs = $('#xs');
+  xs.disabled = true; xb.disabled = true;
+  xs.textContent = e ? 'Save change' : 'Save extended location';
+  const types = await ensureTypes().catch(() => []);
+  xt.innerHTML = `<option value="">Choose storage type</option>` + types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  xt.value = e ? e.type : '';
+  if (xt.value) await onType(e ? e.bin : '');
+  xt.onchange = () => onType('');
+  xb.onchange = () => { xs.disabled = !(xt.value && xb.value); };
+  $('#xc').onclick = () => form.classList.add('hidden');
+  xs.onclick = saveExtend;
+  form.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+async function onType(selectBin) {
+  const xb = $('#xb'), xs = $('#xs'), t = $('#xt').value;
+  xs.disabled = true;
+  if (!t) { xb.disabled = true; xb.innerHTML = `<option value="">Choose a storage type first</option>`; return; }
+  busy(true);
+  const bins = await call('getBinsByType', t).catch(() => []);
+  busy(false);
+  xb.disabled = false;
+  xb.innerHTML = `<option value="">Choose storage bin</option>` + bins.map(b => `<option value="${esc(b.bin)}" ${b.bin === selectBin ? 'selected' : ''}>${esc(b.bin)} · ${esc(b.binType)}</option>`).join('');
+  xb.onchange = () => { xs.disabled = !(t && xb.value); };
+  xs.disabled = !(t && xb.value);
+}
+
+async function saveExtend() {
+  const t = $('#xt').value, b = $('#xb').value, e = st.extEdit;
+  if (!t || !b) return toast('Choose storage type and bin', true);
+  busy(true);
+  const r = e
+    ? await call('updateExtension', st.user, e.id, t, b).catch(err => ({ ok:false, msg:err.message }))
+    : await call('addExtension', st.user, st.cur.material.code, t, b).catch(err => ({ ok:false, msg:err.message }));
+  busy(false);
+  if (!r.ok) return toast(r.msg, true);
+  st.cur = { ok:true, material: r.material, check: r.check, extensions: r.extensions, alreadyChecked:true };
+  showMaterial(st.cur);
+  $('#xnote').innerHTML = `<div class="notice-ok">✔  ${e ? 'Extended location changed to' : 'Extended location added:'} ${esc(t)} · Bin ${esc(b)}</div>`;
+  feed(`✔  ${r.material.code} ${e ? 'extended location changed' : 'extended'} to ${t} · ${b}.`, 'ok');
+  loadRecent();
+  focusScan();
+}
+
+async function loadRecent() {
+  const box = $('#recent'); if (!box) return;
+  const rows = await call('myRecent', st.user).catch(() => []);
+  box.innerHTML = rows.length ? rows.map(r => `
+    <div class="rec">
+      <div><div class="code">${esc(r.code)} <span class="muted">· ${esc(r.desc)}</span></div>
+        <div class="d">${r.status === 'EXTENDED' ? `Extended to ${esc(r.extType)} · ${esc(r.extBin)}` : 'Checked at real location'}</div>
+        <div class="m">${esc(r.changedAt || r.checkedAt)}</div></div>
+      ${pillFor(r.status)}
+    </div>`).join('') : emptyState('No checks yet. Scan a material to start.');
+}
+
+/* camera & search */
+let qr = null, lastCam = { t:'', at:0 };
+async function toggleCam() {
+  const box = $('#reader');
+  if (qr) { await qr.stop().catch(() => {}); qr = null; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  try {
+    qr = new Html5Qrcode('reader');
+    const F = Html5QrcodeSupportedFormats;
+    /* Square scan window, so a QR code is never cut off by a wide rectangle */
+    await qr.start({ facingMode:'environment' }, { fps:10,
+      qrbox:(w, h) => { const s = Math.floor(Math.min(w, h) * 0.75); return { width:s, height:s }; },
+      formatsToSupport:[F.QR_CODE, F.CODE_128, F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_39] },
+      t => {
+        const now = Date.now();
+        if (t === lastCam.t && now - lastCam.at < 2500) return;
+        lastCam = { t, at: now };
+        doScan(t, 'CAMERA');
+      }, () => {});
+  } catch (e) {
+    box.classList.add('hidden'); qr = null;
+    const why = /permission|denied|NotAllowed/i.test(String(e && (e.message || e))) ? 'Allow camera access in the browser settings and try again.' : 'Use the scanner device or type the code.';
+    toast('Camera could not start. ' + why, true);
+  }
+}
+
+function openSearch() {
+  $('#sbox').innerHTML = `<div class="scan-field" style="margin-top:12px">${ICON.search}<input id="sq" style="padding-left:14px" placeholder="Material code or description (2+ letters)" autocomplete="off"></div><div id="sr" class="recent" style="margin-top:10px"></div>`;
+  const sq = $('#sq'); sq.focus();
+  let timer;
+  let seq = 0;
+  sq.oninput = () => {
+    clearTimeout(timer);
+    const q = sq.value.trim();
+    if (!q) { $('#sr').innerHTML = ''; return; }
+    $('#sr').innerHTML = '<div class="sub" style="padding:8px 4px">Searching…</div>';
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      const hits = await call('searchMaterials', q).catch(() => null);
+      if (my !== seq) return; // a newer keystroke already started a newer search
+      if (hits === null) { $('#sr').innerHTML = emptyState('Could not search. Check your connection and try again.'); return; }
+      const count = hits.length === 60 ? 'First 60 matches. Keep typing to narrow the list.' : `${hits.length} match${hits.length === 1 ? '' : 'es'}`;
+      $('#sr').innerHTML = `<div class="sub" style="padding:0 4px 8px">${esc(count)}</div>` +
+        (hits.map(h => `<button class="rec" style="text-align:left;background:#fff;color:var(--ink)" data-c="${esc(h.code)}"><div><div class="code">${esc(h.code)}</div><div class="d">${esc(h.desc)}</div></div><span class="tag">${esc(h.zone)} · ${esc(h.bin)}</span></button>`).join('') || emptyState('No material matches "' + q + '"'));
+      $('#sr').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { $('#sbox').innerHTML = ''; doScan(b.dataset.c, 'SEARCH'); });
+    }, 150);
+  };
+}
+
+/* ---------- admin ---------- */
+
+function renderAdmin() {
+  header();
+  $('#app').innerHTML = `
+    <div class="card-h" style="margin-bottom:12px"><div><h2>Admin console</h2><div class="sub">Upload master data, monitor checks, correct records and download reports</div></div></div>
+    <div class="seg" id="tabs">
+      <button data-t="upload">Upload data</button>
+      <button data-t="monitor">Live monitor</button>
+      <button data-t="records">Records</button>
+      <button data-t="download">Download</button>
+    </div>
+    <div id="adm"></div>`;
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => adminGo(b.dataset.t));
+  adminGo('upload');
+}
+
+function adminGo(t) {
+  clearInterval(st.admin.timer); st.admin.tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (t === 'upload') return uploadScreen();
+  if (t === 'download') { if (!st.admin.data) return refreshAdmin().then(() => downloadScreen()); return downloadScreen(); }
+  refreshAdmin();
+  if (t === 'monitor') st.admin.timer = setInterval(refreshAdmin, 15000);
+}
+
+function uploadScreen() {
+  $('#adm').innerHTML = `<div class="card">
+    <div class="card-h"><div><h3>Upload the two master files</h3><div class="sub">Read in your browser and saved to the database sheet. Uploading replaces the current material and location lists. Existing checks are kept.</div></div></div>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+      <div class="dropzone">${ICON.file}<div class="big">1 · Master material file</div>
+        <div class="muted">Columns: Material · Description · Zone · Storage bin · EAN</div>
+        <input type="file" id="fm" accept=".xlsx,.xls,.csv"><div class="file-ok" id="fm_ok"></div></div>
+      <div class="dropzone">${ICON.file}<div class="big">2 · Storage location file</div>
+        <div class="muted">Columns: Warehouse · Storage type · Storage bin · Type (PIC/BULK)</div>
+        <input type="file" id="fl" accept=".xlsx,.xls,.csv"><div class="file-ok" id="fl_ok"></div></div>
+    </div>
+    <div class="notice"><span>⚠</span><span>Upload both files before the team starts. Uploading again replaces the lists.</span></div>
+    <button id="up" class="success block" style="max-width:340px;margin:16px auto 0">${ICON.upload.replace('<svg ', '<svg width="18" height="18" stroke="#fff" style="margin-right:8px" ')}Upload to database</button>
+    <div id="upres" style="margin-top:12px;text-align:center"></div></div>`;
+  $('#fm').onchange = e => $('#fm_ok').textContent = e.target.files[0] ? '✔ ' + e.target.files[0].name : '';
+  $('#fl').onchange = e => $('#fl_ok').textContent = e.target.files[0] ? '✔ ' + e.target.files[0].name : '';
+  $('#up').onclick = doUpload;
+}
+
+async function readRows(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type:'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:'', raw:false });
+  return rows.slice(1).filter(r => r.some(c => String(c).trim() !== '')).map(r => r.map(c => String(c).trim()));
+}
+
+async function doUpload() {
+  const fm = $('#fm').files[0], fl = $('#fl').files[0];
+  if (!fm || !fl) return toast('Select both files first', true);
+  if (!await ask('<h3>Upload both files?</h3><p>The material and storage location lists in the database will be replaced.</p>', 'Yes, upload', 'Cancel', true)) return;
+  busy(true);
+  try {
+    const m = await readRows(fm), l = await readRows(fl);
+    // master order: material, description, zone, bin, EAN -> stored as code, desc, EAN, zone, bin
+    const mats = m.map(r => [r[0], r[1], r[4], r[2], r[3]]);
+    const locs = l.map(r => [r[0], r[1], r[2], r[3]]);
+    const a = await call('uploadMaterials', st.user, mats);
+    const b = await call('uploadLocations', st.user, locs);
+    st.types = null; st.admin.data = null;
+    $('#upres').innerHTML = `<span class="pill extended">Materials saved: ${fmtNum(a.count)}</span> &nbsp; <span class="pill extended">Storage bins saved: ${fmtNum(b.count)}</span>`;
+    toast('Upload complete');
+  } catch (e) { toast(e.message, true); }
+  busy(false);
+}
+
+async function refreshAdmin() {
+  const d = await call('adminOverview', st.user).catch(() => null);
+  if (!d) return;
+  st.admin.data = d;
+  const t = st.admin.tab;
+  if (t === 'monitor') drawMonitor();
+  if (t === 'records') drawRecords();
+  if (t === 'download') downloadScreen();
+}
+
+function drawMonitor() {
+  const d = st.admin.data; if (!d) return;
+  const t = d.totals;
+  const pct = t.materials ? Math.round(t.checked / t.materials * 100) : 0;
+  $('#adm').innerHTML = `
+    <div class="kpis">
+      <div class="kpi brand"><div class="l">Materials in scope</div><div class="v">${fmtNum(t.materials)}</div><div class="d">Milk K01 master list</div></div>
+      <div class="kpi ok"><div class="l">Checked</div><div class="v">${fmtNum(t.checked)}</div><div class="d">${pct}% complete</div></div>
+      <div class="kpi warn"><div class="l">Remaining</div><div class="v">${fmtNum(t.remaining)}</div><div class="d">not yet checked</div></div>
+      <div class="kpi accent"><div class="l">Extended</div><div class="v">${fmtNum(t.extended)}</div><div class="d">moved to new location</div></div>
+      <div class="kpi brand"><div class="l">Active users</div><div class="v">${fmtNum(t.users)}</div><div class="d">have checked something</div></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Overall progress</h3><span class="muted">Auto-refresh every 15 s</span></div>
+      <div class="progress"><span style="width:${pct}%"></span></div></div>
+    <div class="card"><div class="card-h"><h3>Per user</h3><span class="muted">${d.users.length} users</span></div>
+      <div class="tw"><table><thead><tr><th>User</th><th>Checked</th><th>Extended</th><th>Last activity</th></tr></thead><tbody>
+      ${d.users.map(u => `<tr><td><b>${esc(u.user)}</b></td><td class="num">${fmtNum(u.checked)}</td><td class="num">${fmtNum(u.extended)}</td><td>${esc(u.last || '—')}</td></tr>`).join('') || `<tr><td colspan="4">${emptyState('No activity yet')}</td></tr>`}
+      </tbody></table></div></div>`;
+}
+
+function recordFilter(r) {
+  const f = st.admin.filters;
+  const q = (f.q || '').toLowerCase();
+  if (q && !(r.code.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q) || r.ean.includes(q))) return false;
+  if (f.zone && r.zone !== f.zone) return false;
+  if (f.status && r.status !== f.status) return false;
+  if (f.checkedBy && r.checkedBy !== f.checkedBy) return false;
+  if (f.extType && !(r.extTypes || []).includes(f.extType)) return false;
+  return true;
+}
+
+const REC_COLS = [
+  {k:'code',h:'Material'}, {k:'desc',h:'Description'}, {k:'zone',h:'Real zone'}, {k:'bin',h:'Real bin'},
+  {k:'extType',h:'Extended type'}, {k:'extBin',h:'Extended bin'},
+  {k:'status',h:'Status',f:r=>pillFor(r.status)},
+  {k:'checkedBy',h:'Checked by'}, {k:'checkedAt',h:'Checked at'},
+  {k:'changedBy',h:'Last changed by'}, {k:'changedAt',h:'Last changed at'}
+];
+
+function sortRecords(rows) {
+  const s = st.admin.sort.records || { k:'code', d:1 };
+  return [...rows].sort((a, b) => String(a[s.k] ?? '').localeCompare(String(b[s.k] ?? ''), undefined, { numeric:true }) * s.d);
+}
+
+function drawRecords() {
+  const d = st.admin.data; if (!d) return;
+  const zones = [...new Set(d.records.map(r => r.zone).filter(Boolean))].sort();
+  const extTypes = [...new Set(d.records.flatMap(r => r.extTypes || []).filter(Boolean))].sort();
+  const users = [...new Set(d.records.map(r => r.checkedBy).filter(Boolean))].sort();
+  const f = st.admin.filters;
+  const rows = sortRecords(d.records.filter(recordFilter));
+  const sel = (k, label, list) => `<label>${label}<select data-f="${k}"><option value="">All</option>${list.map(v => `<option value="${esc(v)}" ${f[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+  $('#adm').innerHTML = `<div class="card">
+    <div class="card-h"><div><h3>All materials</h3><div class="sub">Click a row to view, change, add or remove its extended locations</div></div><span class="count-badge">${fmtNum(rows.length)} of ${fmtNum(d.records.length)}</span></div>
+    <div class="filters">
+      <label>Search<input id="q" value="${esc(f.q || '')}" placeholder="Code, description or EAN"></label>
+      ${sel('zone','Real zone', zones)}
+      ${sel('status','Status', ['CHECKED','EXTENDED','NOT CHECKED'])}
+      ${sel('checkedBy','Checked by', users)}
+      ${sel('extType','Extended type', extTypes)}
+    </div>
+    <div class="tw" style="max-height:60vh"><table><thead><tr>${REC_COLS.map(c => `<th data-tbl="records" data-k="${c.k}">${c.h}${st.admin.sort.records?.k === c.k ? (st.admin.sort.records.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.slice(0, 1000).map(r => `<tr data-code="${esc(r.code)}">${REC_COLS.map(c => `<td>${c.f ? c.f(r) : esc(r[c.k])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${REC_COLS.length}">${emptyState('No records match these filters')}</td></tr>`}</tbody></table></div>
+    <p class="muted" style="margin-top:8px">Showing up to 1,000 rows. Use the filters to narrow down.</p></div>`;
+  $('#q').oninput = e => { f.q = e.target.value; drawRecords(); };
+  document.querySelectorAll('#adm select[data-f]').forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; drawRecords(); });
+  document.querySelectorAll('#adm tbody tr[data-code]').forEach(tr => tr.onclick = () => editRecord(tr.dataset.code));
+}
+
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-tbl="records"]');
+  if (!th) return;
+  const k = th.dataset.k, s = st.admin.sort.records || { k, d:1 };
+  st.admin.sort.records = { k, d: s.k === k ? -s.d : 1 };
+  drawRecords();
+});
+
+async function editRecord(code) {
+  const r = st.admin.data.records.find(x => x.code === code); if (!r) return;
+  const types = await ensureTypes().catch(() => []);
+  const exts = r.exts || [];
+  const list = exts.length ? exts.map(e => `
+    <div class="rec" style="margin-bottom:8px">
+      <div><div class="code">${esc(e.type)} · ${esc(e.bin)}</div>
+        <div class="d">Added by ${esc(e.addedBy)} · ${esc(e.addedAt)}${e.changedBy ? ` · Changed by ${esc(e.changedBy)} · ${esc(e.changedAt)}` : ''}</div></div>
+      <div style="display:flex;gap:6px">
+        <button class="ghost" data-a="edit" data-id="${esc(e.id)}">Change</button>
+        <button class="danger" data-a="remove" data-id="${esc(e.id)}">Remove</button>
+      </div>
+    </div>`).join('') : '<p class="muted">No extended locations yet.</p>';
+  $('#mtext').innerHTML = `<h3>Extended locations</h3>
+    <p><b>${esc(r.code)}</b> · ${esc(r.desc)}</p>
+    <p class="muted">Real location: ${esc(r.zone)} · ${esc(r.bin)}</p>
+    ${list}<div id="admx"></div>`;
+  $('#mbtns').innerHTML = `<button class="ghost" id="mno">Close</button><button id="madd">+ Add extended location</button>`;
+  $('#modal').classList.remove('hidden');
+  const done = saved => { $('#modal').classList.add('hidden'); if (saved) refreshAdmin(); };
+  $('#mno').onclick = () => done(false);
+  $('#madd').onclick = () => adminExtForm(r, null, types, done);
+  document.querySelectorAll('#mtext [data-a]').forEach(btn => btn.onclick = async () => {
+    const e = exts.find(x => x.id === btn.dataset.id); if (!e) return;
+    if (btn.dataset.a === 'edit') return adminExtForm(r, e, types, done);
+    const yes = await ask(`Remove <b>${esc(e.type)} · ${esc(e.bin)}</b> from ${esc(r.code)}?`, 'Remove', 'Cancel', true);
+    if (!yes) return editRecord(code);
+    busy(true);
+    const res = await call('removeExtension', st.user, e.id).catch(err => ({ ok:false, msg:err.message }));
+    busy(false);
+    toast(res.ok ? 'Extended location removed' : res.msg, !res.ok);
+    done(res.ok);
+  });
+}
+
+function adminExtForm(r, e, types, done) {
+  $('#admx').innerHTML = `<div class="extform" style="margin-top:14px">
+    <div class="lbl" style="font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase">${e ? 'Change extended location' : 'Add extended location'}</div>
+    <label>Storage type<select id="ex_t"><option value="">Choose storage type</option>${types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></label>
+    <label>Storage bin<select id="ex_b" disabled><option value="">Choose a storage type first</option></select></label>
+    <div class="actions"><button class="ghost" id="ex_c">Back</button><button class="success" id="ex_s" disabled>${e ? 'Save change' : 'Add location'}</button></div>
+  </div>`;
+  const xt = $('#ex_t'), xb = $('#ex_b'), xs = $('#ex_s');
+  const fill = async sel => {
+    const t = xt.value;
+    xs.disabled = true;
+    if (!t) { xb.disabled = true; xb.innerHTML = `<option value="">Choose a storage type first</option>`; return; }
+    const bins = await call('getBinsByType', t).catch(() => []);
+    xb.disabled = false;
+    xb.innerHTML = `<option value="">Choose storage bin</option>` + bins.map(b => `<option value="${esc(b.bin)}" ${b.bin === sel ? 'selected' : ''}>${esc(b.bin)} · ${esc(b.binType)}</option>`).join('');
+    xs.disabled = !xb.value;
+  };
+  xt.onchange = () => fill('');
+  xb.onchange = () => { xs.disabled = !xb.value; };
+  $('#ex_c').onclick = () => editRecord(r.code);
+  xs.onclick = async () => {
+    const t = xt.value, b = xb.value;
+    if (!t || !b) return;
+    busy(true);
+    const res = e
+      ? await call('updateExtension', st.user, e.id, t, b).catch(err => ({ ok:false, msg:err.message }))
+      : await call('addExtension', st.user, r.code, t, b).catch(err => ({ ok:false, msg:err.message }));
+    busy(false);
+    if (!res.ok) return toast(res.msg, true);
+    toast('Saved');
+    done(true);
+  };
+  if (e) { xt.value = e.type; fill(e.bin); }
+}
+
+function downloadScreen() {
+  const d = st.admin.data;
+  const count = d ? d.records.filter(recordFilter).length : 0;
+  $('#adm').innerHTML = `<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+    <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+      <div>${ICON.file}</div><h3>Full database workbook</h3>
+      <p class="muted" style="margin:0">One Excel workbook with the Materials, Locations, Checks, Users and Activity tabs. Opens in Google Sheets. Whoever opens it needs access to the sheet.</p>
+      <button id="xl" class="success">Open Excel workbook</button>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+      <div>${ICON.file}</div><h3>Report (CSV)</h3>
+      <p class="muted" style="margin:0">Material, description, real zone, real bin, extended type and bin (every extended location, separated by |), extended count, status, who checked, when, who last changed, when. Uses the filters on the Records tab. ${fmtNum(count)} rows.</p>
+      <button id="csv" class="ghost">Download CSV report</button>
+    </div></div>`;
+  $('#xl').onclick = async () => {
+    const url = await call('exportUrl', st.user).catch(e => { toast(e.message, true); return null; });
+    if (url) window.open(url, '_blank');
+  };
+  $('#csv').onclick = () => {
+    if (!st.admin.data) return toast('Data not loaded yet', true);
+    const cols = ['code','desc','ean','zone','bin','extType','extBin','extCount','status','checkedBy','checkedAt','changedBy','changedAt','changes'];
+    const heads = ['Material','Description','EAN','Real zone','Real bin','Extended type','Extended bin','Extended count','Status','Checked by','Checked at','Last changed by','Last changed at','Changes'];
+    const rows = sortRecords(st.admin.data.records.filter(recordFilter));
+    const csv = [heads.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type:'text/csv;charset=utf-8' }));
+    a.download = 'milk_k01_report.csv'; a.click();
+  };
+}
+
+/* ---------- start ---------- */
+renderLogin();
+</script>
+</body>
+</html>
